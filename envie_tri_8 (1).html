@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no"/>
+  <meta name="mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <title>ENVIE TRI 8</title>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --blue:#1565C0;  --blue-l:#E3F2FD;
+      --green:#2E7D32; --green-l:#E8F5E9;
+      --red:#C62828;   --red-l:#FFEBEE;
+      --orange:#E65100;--orange-l:#FFF3E0;
+      --purple:#6A1B9A;--purple-l:#F3E5F5;
+      --bg:#ECEFF1;--card:#fff;--text:#212121;--muted:#757575;
+      --radius:16px;--shadow:0 2px 14px rgba(0,0,0,.10);
+    }
+    body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+    #root{max-width:480px;margin:0 auto}
+
+    .hdr{background:var(--blue);color:#fff;padding:14px 18px 10px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:200}
+    .hdr-left{display:flex;flex-direction:column}
+    .hdr-title{font-size:20px;font-weight:800;letter-spacing:.5px}
+    .hdr-sub{font-size:11px;opacity:.75;margin-top:1px}
+    .hdr-right{display:flex;gap:8px;align-items:center}
+    .hdr-count{font-size:13px;opacity:.85;background:rgba(255,255,255,.2);padding:4px 10px;border-radius:100px}
+    .hdr-btn{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.28);color:#fff;padding:6px 12px;border-radius:8px;font-size:14px;cursor:pointer}
+
+    .nav{display:flex;background:#fff;border-bottom:2px solid #E0E0E0;position:sticky;top:58px;z-index:190}
+    .ntab{flex:1;padding:13px 6px;border:none;background:none;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;transition:all .2s}
+    .ntab.on{color:var(--blue);border-bottom-color:var(--blue)}
+
+    .main{padding:14px;padding-bottom:30px}
+    .card{background:var(--card);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);margin-bottom:14px}
+
+    .btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:14px 18px;border-radius:12px;border:none;font-size:16px;font-weight:600;cursor:pointer;transition:transform .15s;width:100%;margin-bottom:9px;text-align:center}
+    .btn:active{transform:scale(.97)}
+    .btn-blue{background:var(--blue);color:#fff}
+    .btn-green{background:var(--green);color:#fff}
+    .btn-ghost{background:#F5F5F5;color:#424242}
+    .btn-outline{background:transparent;color:var(--blue);border:2px solid var(--blue)}
+    .btn:disabled{opacity:.45;cursor:default}
+
+    .sbar{display:flex;gap:6px;margin-bottom:18px}
+    .sdot{flex:1;height:6px;border-radius:3px;background:#E0E0E0;transition:all .3s}
+    .sdot.done{background:#4CAF50}
+    .sdot.act{background:var(--blue)}
+
+    .prompt{font-size:22px;font-weight:800;text-align:center;margin-bottom:6px}
+    .prompt-sub{font-size:14px;text-align:center;color:var(--muted);margin-bottom:16px;line-height:1.4}
+
+    .mic{width:88px;height:88px;border-radius:50%;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:36px;margin:0 auto 14px;transition:all .2s;box-shadow:0 4px 18px rgba(0,0,0,.15)}
+    .mic.idle{background:#E0E0E0;color:#555}
+    .mic.on{background:var(--red);animation:pulse 1.4s infinite}
+    @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(198,40,40,.45)}70%{box-shadow:0 0 0 20px rgba(198,40,40,0)}100%{box-shadow:0 0 0 0 rgba(198,40,40,0)}}
+
+    .tbox{background:#F5F5F5;border-radius:12px;padding:14px;min-height:60px;font-size:18px;text-align:center;color:#333;margin:0 0 8px;line-height:1.4}
+    .tbox.empty{color:#BDBDBD;font-size:14px;font-style:italic;display:flex;align-items:center;justify-content:center}
+    .tstatus{text-align:center;font-size:13px;color:var(--muted);min-height:24px;padding:2px}
+
+    .tgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:10px 0}
+    .tbtn{padding:14px 10px;border-radius:12px;border:2px solid #E0E0E0;background:#fff;font-size:13px;font-weight:600;cursor:pointer;text-align:center;transition:all .18s;display:flex;flex-direction:column;align-items:center;gap:5px}
+    .tbtn.sel{border-color:var(--blue);background:var(--blue-l);color:var(--blue)}
+    .tbtn:active{transform:scale(.96)}
+    .tico{font-size:28px}
+
+    .dstack{display:flex;flex-direction:column;gap:9px;margin:10px 0}
+    .dbtn{padding:14px 16px;border-radius:12px;border:2px solid #E0E0E0;background:#fff;font-size:16px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:12px;transition:all .15s;width:100%}
+    .dbtn:active{transform:scale(.98)}
+
+    .finp{width:100%;padding:12px 14px;border:1.5px solid #ddd;border-radius:10px;font-size:16px;background:#fff;outline:none;font-family:inherit;margin-bottom:4px}
+    .finp:focus{border-color:var(--blue)}
+    .flbl{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;display:block;margin-top:14px;margin-bottom:6px}
+    .ftag-row{display:flex;gap:7px;flex-wrap:wrap}
+    .ftag{padding:7px 15px;border-radius:20px;border:2px solid #E0E0E0;background:#fff;font-size:14px;font-weight:600;cursor:pointer;transition:all .15px}
+    .ftag.sel{border-color:var(--blue);background:var(--blue-l);color:var(--blue)}
+
+    .srow{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid #EEE}
+    .srow:last-child{border-bottom:none}
+    .slbl{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+    .sval{font-size:16px;font-weight:700;text-align:right;max-width:65%;word-break:break-all}
+    .badge{display:inline-block;padding:4px 12px;border-radius:100px;font-size:12px;font-weight:700;color:#fff}
+
+    .ecard{background:#fff;border-radius:12px;padding:13px 15px;margin-bottom:9px;box-shadow:0 1px 6px rgba(0,0,0,.07);border-left:5px solid #E0E0E0;display:flex;align-items:center;gap:12px;cursor:pointer}
+    .ecard.atelier{border-left-color:var(--blue)}
+    .ecard.magasin{border-left-color:var(--green)}
+    .ecard.stockage{border-left-color:var(--orange)}
+    .ecard.valorisation{border-left-color:var(--purple)}
+    .ecard.rebus{border-left-color:var(--red)}
+    .einfo{flex:1;min-width:0}
+    .emain{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .esub{font-size:12px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .emeta{text-align:right;flex-shrink:0}
+    .edate{font-size:11px;color:#BDBDBD;margin-top:4px}
+
+    .fbar{display:flex;gap:7px;margin-bottom:12px;overflow-x:auto;padding-bottom:3px;scrollbar-width:none}
+    .chip{padding:6px 14px;border-radius:100px;border:1px solid #E0E0E0;background:#fff;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;flex-shrink:0}
+    .chip.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+
+    .stats-bar{display:flex;gap:8px;overflow-x:auto;margin-bottom:14px;scrollbar-width:none;padding-bottom:2px}
+    .stat-chip{flex-shrink:0;border-radius:12px;padding:8px 12px;text-align:center;min-width:66px;cursor:pointer}
+    .stat-num{font-size:22px;font-weight:800;line-height:1.1}
+    .stat-lbl{font-size:10px;font-weight:700;margin-top:1px}
+
+    .search-wrap{display:flex;gap:8px;margin-bottom:14px}
+    .search-rel{flex:1;position:relative}
+    .search-inp{width:100%;padding:12px 36px 12px 38px;border:1.5px solid #ddd;border-radius:10px;font-size:16px;background:#fff;outline:none;font-family:inherit}
+    .search-ico{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:16px;pointer-events:none}
+    .search-clear{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;font-size:18px;color:#999;cursor:pointer;line-height:1}
+
+    .sn-box{background:var(--green-l);border:1px solid #A5D6A7;border-radius:10px;padding:10px 14px;margin-bottom:12px}
+    .sn-lbl{font-size:11px;color:var(--green);text-transform:uppercase;letter-spacing:.6px;font-weight:700}
+    .sn-val{font-family:monospace;font-size:20px;font-weight:700;color:var(--green);letter-spacing:1.5px;word-break:break-all;margin-top:3px}
+
+    .cam-wrap{position:fixed;inset:0;background:#000;z-index:500;display:flex;flex-direction:column;max-width:480px;margin:0 auto}
+    .cam-hint{padding:10px 16px;background:rgba(0,0,0,.65);color:#fff;font-size:14px;flex-shrink:0}
+    .cam-body{flex:1;position:relative;overflow:hidden}
+    .cam-vid{width:100%;height:100%;object-fit:cover;transform:translateZ(0);will-change:transform}
+    .cam-frame{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+    .cam-rect{width:85%;height:100px;border:2.5px solid rgba(255,255,255,.9);border-radius:10px;box-shadow:0 0 0 9999px rgba(0,0,0,.44);display:flex;align-items:center;justify-content:center}
+    .cam-bar{padding:16px 24px 24px;background:rgba(0,0,0,.72);display:flex;align-items:center;flex-shrink:0}
+    .cam-cancel{flex:1;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;padding:11px;border-radius:10px;font-size:15px;cursor:pointer}
+    .cam-shoot{width:70px;height:70px;border-radius:50%;background:#fff;border:none;font-size:26px;box-shadow:0 4px 16px rgba(0,0,0,.5);cursor:pointer;transition:all .2s;flex-shrink:0}
+    .cam-shoot:disabled{background:#666;box-shadow:none;opacity:.5}
+
+    .ocr-img{width:100%;max-height:180px;object-fit:contain;background:#111;border-radius:10px;margin-bottom:14px;display:block}
+
+    .success{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:260px;text-align:center}
+    .success-ico{font-size:90px;animation:pop .5s ease}
+    @keyframes pop{0%{transform:scale(0);opacity:0}70%{transform:scale(1.2)}100%{transform:scale(1);opacity:1}}
+
+    .empty{text-align:center;padding:40px 20px;color:var(--muted)}
+    .empty-ico{font-size:52px;margin-bottom:12px}
+
+    .spin{animation:spin 1s linear infinite;display:inline-block}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .fade{animation:fadein .2s ease-out}
+    @keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+    select.finp{-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='7'%3E%3Cpath fill='%23666' d='M0 0l5 7 5-7z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:36px}
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useEffect,useRef,useMemo} = React;
+
+/* ─── CONFIG ─── */
+const STORE = 'envietri8_data';
+
+const DESTS = [
+  {id:'atelier',      label:'Atelier',      icon:'🔧', hex:'#1565C0', bg:'#E3F2FD', needsSerial:true },
+  {id:'magasin',      label:'Magasin',      icon:'🏪', hex:'#2E7D32', bg:'#E8F5E9', needsSerial:false},
+  {id:'stockage',     label:'Stockage',     icon:'📦', hex:'#E65100', bg:'#FFF3E0', needsSerial:false},
+  {id:'valorisation', label:'Valorisation', icon:'♻️', hex:'#6A1B9A', bg:'#F3E5F5', needsSerial:false},
+  {id:'rebus',        label:'Rebus',        icon:'🗑️', hex:'#C62828', bg:'#FFEBEE', needsSerial:false},
+];
+
+const TYPES = [
+  {id:'froid',   label:'Froid',         icon:'🧊', kw:['froid','frigo','réfrigérateur','congélateur','congelo','freezer']},
+  {id:'cuisson', label:'Cuisson',       icon:'🍳', kw:['cuisson','four','cuisinière','plaque','micro','induction','gazinière']},
+  {id:'lavage',  label:'Lavage',        icon:'💧', kw:['lavage','lave','linge','vaisselle','laver']},
+  {id:'sechage', label:'Séchage',       icon:'🌀', kw:['séchage','sèche','seche','sécheuse']},
+  {id:'petit',   label:'Petit électro', icon:'⚡', kw:['petit','mixeur','cafetière','aspirateur','robot','fer','grille']},
+  {id:'autre',   label:'Autre',         icon:'📦', kw:['autre','divers']},
+];
+
+const ETATS = ['Bon','Moyen','Mauvais','Inconnu'];
+
+/* ─── STORAGE ─── */
+const loadAll = () => { try { return JSON.parse(localStorage.getItem(STORE)||'[]'); } catch { return []; } };
+const saveAll = d  => localStorage.setItem(STORE, JSON.stringify(d));
+const genId   = () => Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+
+/* ─── VOICE UTILS ─── */
+function extractNumber(text) {
+  const m = text.match(/\d+([.,]\d+)?/);
+  if (m) return parseFloat(m[0].replace(',','.'));
+  const map = {
+    'un':1,'une':1,'deux':2,'trois':3,'quatre':4,'cinq':5,'six':6,'sept':7,'huit':8,'neuf':9,'dix':10,
+    'onze':11,'douze':12,'treize':13,'quatorze':14,'quinze':15,'seize':16,'dix-sept':17,'dix-huit':18,'dix-neuf':19,
+    'vingt':20,'trente':30,'quarante':40,'cinquante':50,'soixante':60,'soixante-dix':70,'quatre-vingts':80,'quatre-vingt-dix':90,'cent':100
+  };
+  const lc = text.toLowerCase();
+  for (const k of Object.keys(map).sort((a,b)=>b.length-a.length)) {
+    if (lc.includes(k)) return map[k];
+  }
+  return null;
+}
+
+function matchType(text) {
+  const lc = text.toLowerCase();
+  return TYPES.find(t => t.kw.some(k => lc.includes(k))) || null;
+}
+
+/* ─── SPEECH HOOK ─── */
+function useSpeech() {
+  const [listening, setListening] = useState(false);
+  const [transcript, setTranscript] = useState('');
+  const [status, setStatus] = useState('');
+  const recogRef = useRef(null);
+  const cbRef    = useRef(null);
+  const hasVoice = typeof window !== 'undefined' && !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+
+  function listen(onResult) {
+    cbRef.current = onResult;
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { setStatus('Micro non disponible'); return; }
+    try { recogRef.current?.abort(); } catch {}
+    const r = new SR();
+    r.lang='fr-FR'; r.continuous=false; r.interimResults=true; r.maxAlternatives=3;
+    recogRef.current = r;
+    r.onstart  = () => { setListening(true); setStatus('Parlez maintenant…'); };
+    r.onend    = () => { setListening(false); setStatus(''); };
+    r.onerror  = (e) => { setListening(false); if(e.error!=='aborted') setStatus('Erreur : '+e.error); };
+    r.onresult = (e) => {
+      const res = e.results[e.results.length-1];
+      const txt = res[0].transcript;
+      setTranscript(txt);
+      if (res.isFinal && cbRef.current) cbRef.current(txt.toLowerCase().trim());
+    };
+    try { r.start(); } catch { setStatus('Impossible de démarrer'); }
+  }
+
+  function stop() { try { recogRef.current?.stop(); } catch {} setListening(false); }
+  function reset() { setTranscript(''); setStatus(''); }
+
+  return { listening, transcript, status, listen, stop, reset, hasVoice };
+}
+
+/* ─── MIC BUTTON ─── */
+function MicBtn({ listening, onToggle }) {
+  return (
+    <button className={`mic ${listening?'on':'idle'}`} onClick={onToggle}>
+      {listening ? '🛑' : '🎤'}
+    </button>
+  );
+}
+
+/* ─── CAMERA ─── */
+function Camera({hint, onCapture, onCancel}) {
+  const vRef=useRef(), cRef=useRef(), sRef=useRef();
+  const [rdy,setRdy]=useState(false), [err,setErr]=useState(null), [fl,setFl]=useState(false);
+  useEffect(()=>{
+    let ok=true;
+    (async()=>{
+      for (const c of [{video:{facingMode:{exact:'environment'},width:{ideal:1920}}},{video:{facingMode:'environment'}},{video:true}]) {
+        try {
+          const s=await navigator.mediaDevices.getUserMedia(c);
+          if(!ok){s.getTracks().forEach(t=>t.stop());return;}
+          sRef.current=s;
+          if(vRef.current){vRef.current.srcObject=s;await vRef.current.play();}
+          setRdy(true); return;
+        } catch {}
+      }
+      if(ok) setErr('Caméra non disponible');
+    })();
+    return ()=>{ ok=false; sRef.current?.getTracks().forEach(t=>t.stop()); };
+  },[]);
+
+  function shoot() {
+    if(!vRef.current||!rdy) return;
+    setFl(true); setTimeout(()=>setFl(false),120);
+    const v=vRef.current;
+    const cv=cRef.current;
+    cv.width=v.videoWidth; cv.height=v.videoHeight;
+    cv.getContext('2d').drawImage(v,0,0);
+    const b64=cv.toDataURL('image/jpeg',.85).split(',')[1];
+    const prev=cv.toDataURL('image/jpeg',.5);
+    sRef.current?.getTracks().forEach(t=>t.stop());
+    onCapture(b64,prev);
+  }
+
+  return (
+    <div className="cam-wrap">
+      <div className="cam-hint">{hint}</div>
+      <div className="cam-body">
+        {err
+          ? <div style={{color:'#fff',padding:'40px 20px',textAlign:'center',fontSize:'15px'}}>⚠️ {err}</div>
+          : <video ref={vRef} className="cam-vid" autoPlay playsInline muted style={{opacity:fl?0.5:1}}/>
+        }
+        <div className="cam-frame"><div className="cam-rect"><span style={{color:'rgba(255,255,255,.85)',fontSize:'13px',fontWeight:600}}>📷 Centrez le N° de série ici</span></div></div>
+        <canvas ref={cRef} style={{display:'none'}}/>
+      </div>
+      <div className="cam-bar" style={{justifyContent:'space-between',gap:'16px'}}>
+        <button className="cam-cancel" onClick={()=>{sRef.current?.getTracks().forEach(t=>t.stop());onCancel();}}>✕ Annuler</button>
+        <button className="cam-shoot" onClick={shoot} disabled={!rdy||!!err}>📷</button>
+        <div style={{flex:1}}/>
+      </div>
+    </div>
+  );
+}
+
+/* ─── OCR LOCAL via Tesseract.js ─── */
+async function runOCR(b64) {
+  const { createWorker } = Tesseract;
+  // 'eng' reconnaît bien l'alphanumeric des numéros de série
+  const worker = await createWorker('eng', 1, {
+    workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/worker.min.js',
+    langPath:   'https://tessdata.projectnaptha.com/4.0.0',
+    corePath:   'https://cdn.jsdelivr.net/npm/tesseract.js-core@5/tesseract-core-simd-lstm.wasm.js',
+    logger: () => {}
+  });
+  // Whitelist : lettres majuscules, chiffres, tirets, slashes
+  await worker.setParameters({
+    tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-/. '
+  });
+  const imgDataUrl = 'data:image/jpeg;base64,' + b64;
+  const { data: { text } } = await worker.recognize(imgDataUrl);
+  await worker.terminate();
+
+  // Cherche d'abord une ligne avec pattern S/N, SN:, N° série, etc.
+  const lines = text.split('\n').map(l => l.trim()).filter(l => l.length >= 3);
+  const snRegex = /(?:S[\/.]?N|SN|SERIAL|SERIE|N[o°]?\s*SERIE?|REF)[:\s=.]*([A-Z0-9][A-Z0-9\-\/. ]{2,30})/i;
+  for (const line of lines) {
+    const m = line.match(snRegex);
+    if (m) return m[1].trim().replace(/\s+/g,' ');
+  }
+
+  // Sinon : ligne la plus riche en caractères alphanumériques (typique d'un n° série)
+  const scored = lines
+    .map(l => ({ l, s: (l.match(/[A-Z0-9]/gi)||[]).length }))
+    .filter(x => x.s >= 4)
+    .sort((a,b) => b.s - a.s);
+  return scored.length ? scored[0].l.trim() : '';
+}
+
+/* ─── REVIEW SERIAL (photo + OCR + correction manuelle) ─── */
+function ReviewSerial({preview, serial, ocrLoading, ocrFailed, onConfirm, onRetake}) {
+  const [val,setVal]=useState(serial||'');
+  useEffect(()=>{ if(serial) setVal(serial); },[serial]);
+  return (
+    <div>
+      {preview && <img src={preview} alt="" className="ocr-img"/>}
+
+      {ocrLoading ? (
+        <div style={{background:'#E3F2FD',border:'1px solid #90CAF9',borderRadius:'10px',padding:'14px',marginBottom:'12px',textAlign:'center',color:'#1565C0',fontSize:'14px',fontWeight:600}}>
+          <span className="spin">⏳</span> Lecture automatique en cours…
+        </div>
+      ) : ocrFailed ? (
+        <div style={{background:'#FFF3E0',border:'1px solid #FFCC80',borderRadius:'10px',padding:'10px 14px',marginBottom:'12px',fontSize:'13px',color:'#E65100',lineHeight:1.5}}>
+          ⚠️ Lecture automatique échouée — saisissez manuellement.
+        </div>
+      ) : serial ? (
+        <div style={{background:'#E8F5E9',border:'1px solid #A5D6A7',borderRadius:'10px',padding:'10px 14px',marginBottom:'12px',fontSize:'13px',color:'#2E7D32',lineHeight:1.5,fontWeight:600}}>
+          ✅ Numéro lu automatiquement — vérifiez et confirmez.
+        </div>
+      ) : (
+        <div style={{background:'#E3F2FD',border:'1px solid #90CAF9',borderRadius:'10px',padding:'10px 14px',marginBottom:'12px',fontSize:'13px',color:'#1565C0',lineHeight:1.5}}>
+          📋 Lisez le numéro sur la photo ci-dessus et saisissez-le.
+        </div>
+      )}
+
+      <label className="flbl">Numéro de série</label>
+      <input value={val} onChange={e=>setVal(e.target.value.toUpperCase())}
+        placeholder={ocrLoading ? 'Lecture en cours…' : 'Saisissez le numéro…'}
+        disabled={ocrLoading}
+        autoFocus={!ocrLoading}
+        className="finp"
+        style={{fontFamily:'monospace',fontSize:'20px',letterSpacing:'2px',border:'2px solid #1565C0',marginBottom:'14px',
+          background: ocrLoading ? '#f5f5f5' : '#fff'}}/>
+      <button className="btn btn-green" onClick={()=>val.trim()&&onConfirm(val.trim())} disabled={ocrLoading||!val.trim()}>
+        ✓ Confirmer
+      </button>
+      <button className="btn btn-ghost" onClick={onRetake} disabled={ocrLoading}>📷 Reprendre la photo</button>
+    </div>
+  );
+}
+
+/* ─── SAISIE VIEW ─── */
+function SaisieView({onSaved, showSuccess}) {
+  const [step,      setStep]      = useState('home');
+  const [dest,      setDest]      = useState('');
+  const [serial,    setSerial]    = useState('');
+  const [provenance,setProv]      = useState('');
+  const [poids,     setPoids]     = useState('');
+  const [type,      setType]      = useState('');
+  const [brand,     setBrand]     = useState('');
+  const [etat,      setEtat]      = useState('Inconnu');
+  const [notes,     setNotes]     = useState('');
+  const [preview,   setPreview]   = useState(null);
+  const [imgB64,    setImgB64]    = useState(null);
+  const [ocrLoading,setOcrLoading]= useState(false);
+  const [ocrFailed, setOcrFailed] = useState(false);
+  const [manSN,     setManSN]     = useState('');
+  const [showCam,   setShowCam]   = useState(false);
+
+  const speech = useSpeech();
+  const destInfo = DESTS.find(d=>d.id===dest);
+
+  const STEPS = destInfo?.needsSerial
+    ? ['dest','serial','provenance','poids','type','form']
+    : ['dest','provenance','poids','type','form'];
+  const stepIdx = STEPS.indexOf(step);
+
+  function reset() {
+    speech.stop(); speech.reset();
+    setStep('home'); setDest(''); setSerial(''); setProv(''); setPoids(''); setType('');
+    setBrand(''); setEtat('Inconnu'); setNotes(''); setPreview(null);
+    setImgB64(null); setOcrLoading(false); setOcrFailed(false);
+    setManSN(''); setShowCam(false);
+  }
+
+  async function handleCapture(b64, prev) {
+    setShowCam(false);
+    setPreview(prev);
+    setImgB64(b64);
+    setSerial('');
+    setOcrLoading(true);
+    setOcrFailed(false);
+    setStep('review');
+    try {
+      const sn = await runOCR(b64);
+      if (sn) { setSerial(sn.toUpperCase()); setOcrFailed(false); }
+      else     { setOcrFailed(true); }
+    } catch {
+      setOcrFailed(true);
+    }
+    setOcrLoading(false);
+  }
+
+  function handleSave() {
+    const d = DESTS.find(x=>x.id===dest);
+    const t = TYPES.find(x=>x.id===type);
+    onSaved({
+      id:genId(), dateCreated:new Date().toISOString(), dateModified:new Date().toISOString(),
+      serialNumber:serial, brand:brand.trim(), type, typeLabel:t?.label||'', typeIcon:t?.icon||'📦',
+      etat, destination:dest, provenance:provenance.trim(), poids:poids, notes:notes.trim(),
+      destHex:d?.hex||'#999',
+    });
+    reset();
+  }
+
+  if (showCam) return <Camera hint="📷 Photographier l'étiquette série" onCapture={handleCapture} onCancel={()=>setShowCam(false)}/>;
+
+  if (showSuccess) return (
+    <div className="main"><div className="success"><div className="success-ico">✅</div><p style={{fontSize:24,fontWeight:800,marginTop:16}}>Enregistré !</p></div></div>
+  );
+
+  function StepBar() {
+    if (step==='home') return null;
+    return <div className="sbar">{STEPS.map((s,i)=><div key={s} className={`sdot${i<stepIdx?' done':i===stepIdx?' act':''}`}/>)}</div>;
+  }
+
+  /* HOME */
+  if (step==='home') return (
+    <div className="main">
+      <div className="card" style={{textAlign:'center'}}>
+        <div style={{fontSize:'56px',marginBottom:'12px'}}>📥</div>
+        <div style={{fontSize:'22px',fontWeight:800,marginBottom:'8px'}}>Nouvel appareil</div>
+        <div style={{color:'#666',fontSize:'14px',lineHeight:1.5,marginBottom:'24px'}}>
+          Saisie guidée : destination → provenance → poids → type → détails
+        </div>
+        <button className="btn btn-blue" style={{fontSize:'18px',padding:'16px'}} onClick={()=>setStep('dest')}>➕ Commencer la saisie</button>
+      </div>
+    </div>
+  );
+
+  /* DESTINATION */
+  if (step==='dest') return (
+    <div className="main">
+      <div className="card">
+        <StepBar/>
+        <p className="prompt">Destination</p>
+        <p className="prompt-sub">Où va cet appareil ?</p>
+        <div className="dstack">
+          {DESTS.map(d=>(
+            <button key={d.id} className="dbtn" onClick={()=>{ setDest(d.id); setStep(d.needsSerial?'serial':'provenance'); }}
+              style={{borderColor:d.hex,color:d.hex,fontWeight:700}}>
+              <span style={{fontSize:'22px'}}>{d.icon}</span>
+              <span style={{flex:1,textAlign:'left'}}>{d.label}</span>
+              {d.needsSerial && <span style={{fontSize:'11px',background:d.hex,color:'#fff',padding:'2px 7px',borderRadius:'8px'}}>N° série</span>}
+            </button>
+          ))}
+        </div>
+        <button className="btn btn-ghost" onClick={reset}>✕ Annuler</button>
+      </div>
+    </div>
+  );
+
+  /* SERIAL */
+  if (step==='serial') return (
+    <div className="main">
+      <div className="card">
+        <StepBar/>
+        <p className="prompt">N° de série</p>
+        <div style={{background:'#E3F2FD',border:'2px solid #1565C0',borderRadius:'12px',padding:'12px 16px',marginBottom:'18px',fontSize:'14px',color:'#1565C0',fontWeight:600,lineHeight:1.5}}>
+          🔧 Requis pour le suivi Atelier.
+        </div>
+        <button className="btn btn-blue" style={{padding:'22px',fontSize:'18px',flexDirection:'column',gap:'6px'}} onClick={()=>setShowCam(true)}>
+          <span style={{fontSize:'40px'}}>📷</span>
+          <span>Photographier l'étiquette</span>
+          <span style={{fontWeight:400,fontSize:'13px',opacity:.85}}>→ Les chiffres seront lus automatiquement</span>
+        </button>
+        <div style={{textAlign:'center',color:'#999',fontSize:'13px',margin:'2px 0 8px'}}>— ou saisie manuelle —</div>
+        <div style={{display:'flex',gap:'8px',marginBottom:'9px'}}>
+          <input value={manSN} onChange={e=>setManSN(e.target.value.toUpperCase())} placeholder="Tapez le numéro…"
+            className="finp" style={{fontFamily:'monospace',fontSize:'18px',letterSpacing:'1.5px',flex:1,margin:0}}/>
+          <button className="btn btn-green" style={{width:'auto',padding:'12px 16px',margin:0}}
+            onClick={()=>{ if(manSN.trim()){setSerial(manSN.trim());setStep('provenance');} }}>OK</button>
+        </div>
+        <button className="btn btn-ghost" onClick={()=>setStep('dest')}>‹ Retour</button>
+      </div>
+    </div>
+  );
+
+  /* REVIEW (photo → OCR → confirmation) */
+  if (step==='review') return (
+    <div className="main">
+      <div className="card">
+        <StepBar/>
+        <p className="prompt" style={{fontSize:'18px'}}>N° de série — Vérification</p>
+        <ReviewSerial preview={preview} serial={serial}
+          ocrLoading={ocrLoading} ocrFailed={ocrFailed}
+          onConfirm={sn=>{setSerial(sn);setStep('provenance');}}
+          onRetake={()=>{ setOcrFailed(false); setShowCam(true); }}/>
+        <button className="btn btn-ghost" onClick={()=>setStep('serial')}>‹ Retour</button>
+      </div>
+    </div>
+  );
+
+  /* PROVENANCE */
+  if (step==='provenance') return (
+    <div className="main">
+      <div className="card">
+        <StepBar/>
+        <p className="prompt">Provenance</p>
+        <p className="prompt-sub">Ville ou nom du particulier</p>
+
+        <MicBtn listening={speech.listening} onToggle={()=>{
+          if (speech.listening) { speech.stop(); }
+          else { speech.reset(); speech.listen(txt=>{ if(txt.length>1){ setProv(txt); speech.stop(); } }); }
+        }}/>
+        <div className={`tbox${!speech.transcript?' empty':''}`}>
+          {speech.transcript || (speech.listening ? '"Pau", "Lescar", "M. Martin"…' : 'Appuyez sur le micro')}
+        </div>
+        <div className="tstatus">{speech.status}</div>
+
+        <div style={{textAlign:'center',color:'#999',fontSize:'13px',margin:'8px 0'}}>— ou saisissez —</div>
+        <input value={provenance} onChange={e=>setProv(e.target.value)} placeholder="Provenance…"
+          className="finp" style={{marginBottom:'14px'}}/>
+
+        <button className="btn btn-blue" onClick={()=>{ speech.stop(); setStep('poids'); speech.reset(); }}
+          disabled={!provenance.trim() && !speech.transcript}>
+          Suivant →
+        </button>
+        <button className="btn btn-ghost" onClick={()=>{ speech.stop(); setStep(destInfo?.needsSerial?'serial':'dest'); }}>‹ Retour</button>
+      </div>
+    </div>
+  );
+
+  /* POIDS */
+  if (step==='poids') return (
+    <div className="main">
+      <div className="card">
+        <StepBar/>
+        <p className="prompt">Poids (kg)</p>
+        <p className="prompt-sub">Dites ou saisissez le poids</p>
+
+        <MicBtn listening={speech.listening} onToggle={()=>{
+          if (speech.listening) { speech.stop(); }
+          else { speech.reset(); speech.listen(txt=>{ const n=extractNumber(txt); if(n!==null){ setPoids(String(n)); speech.stop(); } }); }
+        }}/>
+        <div className={`tbox${!speech.transcript?' empty':''}`} style={{fontSize:24,fontWeight:800}}>
+          {speech.transcript
+            ? (extractNumber(speech.transcript)!==null ? `${extractNumber(speech.transcript)} kg` : speech.transcript)
+            : (speech.listening ? '"quinze kilos", "30"…' : 'Appuyez sur le micro')}
+        </div>
+        <div className="tstatus">{speech.status}</div>
+
+        <div style={{textAlign:'center',color:'#999',fontSize:'13px',margin:'8px 0'}}>— ou saisissez —</div>
+        <div style={{display:'flex',gap:'8px',alignItems:'center',marginBottom:'14px'}}>
+          <input value={poids} onChange={e=>setPoids(e.target.value)} placeholder="Ex: 25" type="number"
+            className="finp" style={{flex:1,margin:0,fontSize:'20px',fontWeight:700,textAlign:'center'}}/>
+          <span style={{fontSize:'18px',fontWeight:700,color:'#666',whiteSpace:'nowrap'}}>kg</span>
+        </div>
+
+        <button className="btn btn-blue" onClick={()=>{ speech.stop(); setStep('type'); speech.reset(); }}>
+          Suivant →
+        </button>
+        <button className="btn btn-ghost" onClick={()=>{ speech.stop(); setStep('provenance'); }}>‹ Retour</button>
+      </div>
+    </div>
+  );
+
+  /* TYPE */
+  if (step==='type') return (
+    <div className="main">
+      <div className="card">
+        <StepBar/>
+        <p className="prompt">Type d'appareil</p>
+        <p className="prompt-sub">Dites ou tapez le type</p>
+
+        <MicBtn listening={speech.listening} onToggle={()=>{
+          if (speech.listening) { speech.stop(); }
+          else { speech.reset(); speech.listen(txt=>{ const t=matchType(txt); if(t){ setType(t.id); speech.stop(); } }); }
+        }}/>
+        <div className={`tbox${!speech.transcript?' empty':''}`}>
+          {speech.transcript
+            ? (matchType(speech.transcript) ? `${matchType(speech.transcript).icon} ${matchType(speech.transcript).label}` : speech.transcript+' — non reconnu, choisissez')
+            : (speech.listening ? '"froid", "lavage", "cuisson"…' : 'Appuyez sur le micro ou choisissez')}
+        </div>
+        <div className="tstatus">{speech.status}</div>
+
+        <div className="tgrid">
+          {TYPES.map(t=>(
+            <button key={t.id} className={`tbtn${type===t.id?' sel':''}`} onClick={()=>{ speech.stop(); setType(t.id); }}>
+              <span className="tico">{t.icon}</span>
+              <span>{t.label}</span>
+            </button>
+          ))}
+        </div>
+
+        <button className="btn btn-blue" style={{marginTop:'8px'}} onClick={()=>{ speech.stop(); setStep('form'); speech.reset(); }}
+          disabled={!type}>
+          Suivant →
+        </button>
+        <button className="btn btn-ghost" onClick={()=>{ speech.stop(); setStep('poids'); }}>‹ Retour</button>
+      </div>
+    </div>
+  );
+
+  /* FORM */
+  if (step==='form') return (
+    <div className="main">
+      <div className="card">
+        <StepBar/>
+
+        {destInfo && (
+          <div style={{background:destInfo.bg,border:`2px solid ${destInfo.hex}`,borderRadius:'12px',padding:'10px 16px',display:'flex',alignItems:'center',gap:'10px',marginBottom:'12px'}}>
+            <span style={{fontSize:'20px'}}>{destInfo.icon}</span>
+            <span style={{fontWeight:700,color:destInfo.hex}}>{destInfo.label}</span>
+            {provenance && <span style={{fontSize:'13px',color:'#666',marginLeft:'auto'}}>📍 {provenance}</span>}
+            {poids && <span style={{fontSize:'13px',color:'#666'}}>⚖️ {poids} kg</span>}
+          </div>
+        )}
+        {serial && <div className="sn-box"><div className="sn-lbl">N° de série</div><div className="sn-val">{serial}</div></div>}
+        {type && (
+          <div style={{display:'flex',alignItems:'center',gap:'8px',padding:'8px 14px',background:'#F5F5F5',borderRadius:'10px',marginBottom:'12px'}}>
+            <span style={{fontSize:'22px'}}>{TYPES.find(t=>t.id===type)?.icon}</span>
+            <span style={{fontWeight:700}}>{TYPES.find(t=>t.id===type)?.label}</span>
+          </div>
+        )}
+
+        <label className="flbl">Marque (optionnel)</label>
+        <input value={brand} onChange={e=>setBrand(e.target.value)} placeholder="Whirlpool, Bosch, Samsung…" className="finp"/>
+
+        <label className="flbl">État</label>
+        <div className="ftag-row">{ETATS.map(e=><button key={e} className={`ftag${etat===e?' sel':''}`} onClick={()=>setEtat(e)}>{e}</button>)}</div>
+
+        <label className="flbl">Notes</label>
+        <textarea value={notes} onChange={e=>setNotes(e.target.value)} rows={3} placeholder="Défauts, remarques…"
+          className="finp" style={{resize:'vertical'}}/>
+
+        <button className="btn btn-green" style={{marginTop:'18px'}} onClick={handleSave}>💾 Enregistrer</button>
+        <button className="btn btn-ghost" onClick={()=>setStep('type')}>‹ Retour</button>
+      </div>
+    </div>
+  );
+
+  return null;
+}
+
+/* ─── DETAIL VIEW ─── */
+function DetailView({product, onSave, onDelete, onBack}) {
+  const [chgDest,setChgDest]=useState(false);
+  const [newDest,setNewDest]=useState(product.destination);
+  const [editMode,setEditMode]=useState(false);
+  const [flash,setFlash]=useState('');
+  const [ep,setEp]=useState(product.poids||'');
+  const [eb,setEb]=useState(product.brand||'');
+  const [ee,setEe]=useState(product.etat||'Inconnu');
+  const [en,setEn]=useState(product.notes||'');
+  const d = DESTS.find(x=>x.id===product.destination);
+  const t = TYPES.find(x=>x.id===product.type);
+  const fmt = iso => iso ? new Date(iso).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}) : '—';
+
+  function applyDest() {
+    onSave({...product,destination:newDest,dateModified:new Date().toISOString()});
+    setChgDest(false); setFlash('✓ Destination mise à jour !');
+    setTimeout(()=>setFlash(''),2800);
+  }
+
+  function applyEdit() {
+    onSave({...product,poids:ep,brand:eb,etat:ee,notes:en,dateModified:new Date().toISOString()});
+    setEditMode(false); setFlash('✓ Modifications enregistrées !');
+    setTimeout(()=>setFlash(''),2800);
+  }
+
+  if (editMode) return (
+    <div>
+      <div className="hdr">
+        <div className="hdr-left"><div className="hdr-title">✏️ Modifier</div></div>
+        <div className="hdr-right"><button className="hdr-btn" onClick={()=>setEditMode(false)}>✕</button></div>
+      </div>
+      <div className="main">
+        <div className="card">
+          <label className="flbl">Poids (kg)</label>
+          <input value={ep} onChange={e=>setEp(e.target.value)} type="number" placeholder="kg" className="finp"/>
+          <label className="flbl">Marque</label>
+          <input value={eb} onChange={e=>setEb(e.target.value)} placeholder="Marque…" className="finp"/>
+          <label className="flbl">État</label>
+          <div className="ftag-row">{ETATS.map(e=><button key={e} className={`ftag${ee===e?' sel':''}`} onClick={()=>setEe(e)}>{e}</button>)}</div>
+          <label className="flbl">Notes</label>
+          <textarea value={en} onChange={e=>setEn(e.target.value)} rows={3} className="finp" style={{resize:'vertical'}}/>
+          <button className="btn btn-green" style={{marginTop:'18px'}} onClick={applyEdit}>💾 Enregistrer</button>
+          <button className="btn btn-ghost" onClick={()=>setEditMode(false)}>Annuler</button>
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div>
+      <div className="hdr">
+        <div className="hdr-left"><div className="hdr-title">Détail produit</div></div>
+        <div className="hdr-right">
+          <button className="hdr-btn" onClick={()=>setEditMode(true)}>✏️</button>
+          <button className="hdr-btn" onClick={onBack}>✕</button>
+        </div>
+      </div>
+      <div className="main">
+        {flash && <div className="fade" style={{background:'#E8F5E9',border:'1px solid #A5D6A7',borderRadius:'10px',padding:'10px 14px',color:'#2E7D32',fontWeight:700,fontSize:'14px',marginBottom:'12px'}}>{flash}</div>}
+
+        {product.serialNumber && <div className="sn-box"><div className="sn-lbl">N° de série</div><div className="sn-val">{product.serialNumber}</div></div>}
+
+        <div className="card" style={{padding:'14px 20px'}}>
+          {[
+            ['Provenance', product.provenance||'—'],
+            ['Poids',      product.poids ? product.poids+' kg' : '—'],
+            ['Type',       t ? `${t.icon} ${t.label}` : '—'],
+            ['Marque',     product.brand||'—'],
+            ['État',       product.etat||'—'],
+            ['Créé',       fmt(product.dateCreated)],
+            product.notes && ['Notes', product.notes],
+          ].filter(Boolean).map(([l,v])=>(
+            <div key={l} className="srow"><span className="slbl">{l}</span><span className="sval">{v}</span></div>
+          ))}
+        </div>
+
+        <div className="card" style={{padding:'14px 20px'}}>
+          <div style={{fontSize:'12px',color:'#999',textTransform:'uppercase',letterSpacing:'.5px',fontWeight:700,marginBottom:'12px'}}>Destination</div>
+          {!chgDest && d && (
+            <div style={{background:d.bg,border:`2px solid ${d.hex}`,borderRadius:'12px',padding:'14px 18px',display:'flex',alignItems:'center',gap:'14px',marginBottom:'12px'}}>
+              <span style={{fontSize:'28px'}}>{d.icon}</span>
+              <span style={{fontSize:'20px',fontWeight:700,color:d.hex}}>{d.label}</span>
+            </div>
+          )}
+          {chgDest ? (
+            <div>
+              <div style={{fontWeight:700,color:'#666',fontSize:'14px',marginBottom:'10px'}}>🔄 Nouvelle destination :</div>
+              <div className="dstack">
+                {DESTS.map(dest=>(
+                  <button key={dest.id} className="dbtn" onClick={()=>setNewDest(dest.id)}
+                    style={{borderColor:newDest===dest.id?dest.hex:'#E0E0E0',background:newDest===dest.id?dest.bg:'#fff',color:newDest===dest.id?dest.hex:'#212121',fontWeight:newDest===dest.id?700:600}}>
+                    <span style={{fontSize:'22px'}}>{dest.icon}</span>
+                    <span style={{flex:1,textAlign:'left'}}>{dest.label}</span>
+                    {newDest===dest.id && <span>✓</span>}
+                  </button>
+                ))}
+              </div>
+              <button className="btn btn-green" style={{marginTop:'10px'}} onClick={applyDest}>✓ Appliquer</button>
+              <button className="btn btn-ghost" onClick={()=>{setChgDest(false);setNewDest(product.destination);}}>Annuler</button>
+            </div>
+          ) : (
+            <button className="btn btn-outline" onClick={()=>setChgDest(true)}>🔄 Changer la destination</button>
+          )}
+        </div>
+
+        <button className="btn" style={{background:'#fff',color:'#C62828',border:'1.5px solid #C62828'}}
+          onClick={()=>{ if(confirm('Supprimer ce produit ?')) onDelete(product.id); }}>🗑️ Supprimer</button>
+      </div>
+    </div>
+  );
+}
+
+/* ─── ACCUEIL ─── */
+function AccueilView({entries, onOpen}) {
+  const [q,setQ]=useState('');
+
+  const filtered=useMemo(()=>{
+    const lq=q.trim().toLowerCase();
+    return lq
+      ? entries.filter(p=>p.serialNumber?.toLowerCase().includes(lq)||p.brand?.toLowerCase().includes(lq)||p.provenance?.toLowerCase().includes(lq)||p.typeLabel?.toLowerCase().includes(lq))
+      : entries.slice(0,8);
+  },[entries,q]);
+
+  const stats=useMemo(()=>{
+    const s={}; DESTS.forEach(d=>s[d.id]=0);
+    entries.forEach(p=>{if(p.destination)s[p.destination]=(s[p.destination]||0)+1;});
+    return s;
+  },[entries]);
+
+  return (
+    <div className="main">
+      <div className="search-wrap">
+        <div className="search-rel">
+          <span className="search-ico">🔍</span>
+          <input value={q} onChange={e=>setQ(e.target.value)} placeholder="N° série, provenance, marque…" className="search-inp"/>
+          {q && <button className="search-clear" onClick={()=>setQ('')}>✕</button>}
+        </div>
+      </div>
+
+      {!q && (
+        <div className="stats-bar">
+          {DESTS.map(d=>(
+            <div key={d.id} className="stat-chip" style={{background:d.bg,border:`1.5px solid ${d.hex}40`}}>
+              <div style={{fontSize:'20px'}}>{d.icon}</div>
+              <div className="stat-num" style={{color:d.hex}}>{stats[d.id]}</div>
+              <div className="stat-lbl" style={{color:d.hex}}>{d.label}</div>
+            </div>
+          ))}
+          <div className="stat-chip" style={{background:'#fff',border:'1px solid #E0E0E0'}}>
+            <div style={{fontSize:'20px'}}>📋</div>
+            <div className="stat-num">{entries.length}</div>
+            <div className="stat-lbl" style={{color:'#999'}}>Total</div>
+          </div>
+        </div>
+      )}
+
+      {q && <div style={{fontSize:'13px',color:'#999',marginBottom:'8px'}}>{filtered.length} résultat{filtered.length!==1?'s':''} pour « {q} »</div>}
+
+      {filtered.length===0 ? (
+        <div className="empty"><div className="empty-ico">{q?'🔍':'📦'}</div><p>{q?`Aucun résultat pour « ${q} »`:'Aucun appareil enregistré'}</p></div>
+      ) : filtered.map(p=>{
+        const d=DESTS.find(x=>x.id===p.destination);
+        return (
+          <div key={p.id} className={`ecard ${p.destination||''}`} onClick={()=>onOpen(p)}>
+            <span style={{fontSize:'24px'}}>{p.typeIcon||'📦'}</span>
+            <div className="einfo">
+              <div className="emain">{p.provenance||p.serialNumber||<em style={{fontSize:'12px',opacity:.6}}>Sans info</em>}</div>
+              <div className="esub">{[p.poids?p.poids+'kg':null, p.typeLabel, p.brand].filter(Boolean).join(' · ')||'—'}</div>
+            </div>
+            <div className="emeta">
+              {d && <span className="badge" style={{background:d.hex}}>{d.icon} {d.label}</span>}
+              {p.dateCreated && <div className="edate">{new Date(p.dateCreated).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</div>}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ─── LISTING ─── */
+function ListingView({entries, onOpen, onExport}) {
+  const [filter,setFilter]=useState('all');
+  const filtered=filter==='all'?entries:entries.filter(e=>e.destination===filter);
+  return (
+    <div className="main">
+      <button className="btn btn-blue" onClick={onExport} disabled={!entries.length}>
+        📥 Exporter Excel ({entries.length} appareil{entries.length!==1?'s':''})
+      </button>
+      <div className="fbar">
+        {[{id:'all',label:'Tous ✦'},...DESTS].map(d=>(
+          <button key={d.id} className={`chip${filter===d.id?' on':''}`}
+            style={filter===d.id&&d.id!=='all'?{background:DESTS.find(x=>x.id===d.id)?.hex,borderColor:DESTS.find(x=>x.id===d.id)?.hex,color:'#fff'}:{}}
+            onClick={()=>setFilter(d.id)}>
+            {DESTS.find(x=>x.id===d.id)?.icon||''} {d.label}
+          </button>
+        ))}
+      </div>
+      {filtered.length===0 ? (
+        <div className="empty"><div className="empty-ico">📭</div><p>Aucun appareil{filter!=='all'?' dans cette catégorie':''}</p></div>
+      ) : filtered.map(p=>{
+        const d=DESTS.find(x=>x.id===p.destination);
+        return (
+          <div key={p.id} className={`ecard ${p.destination||''}`} onClick={()=>onOpen(p)}>
+            <span style={{fontSize:'24px'}}>{p.typeIcon||'📦'}</span>
+            <div className="einfo">
+              <div className="emain">{p.provenance||p.serialNumber||<em style={{fontSize:'12px',opacity:.6}}>—</em>}</div>
+              <div className="esub">{[p.poids?p.poids+'kg':null,p.typeLabel,p.brand,p.etat].filter(Boolean).join(' · ')||'—'}</div>
+            </div>
+            <div className="emeta">
+              {d && <span className="badge" style={{background:d.hex,fontSize:'11px'}}>{d.icon} {d.label}</span>}
+              {p.dateCreated && <div className="edate">{new Date(p.dateCreated).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric'})}</div>}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ─── APP ─── */
+function App() {
+  const [view,setView]=useState('accueil');
+  const [entries,setEntries]=useState(loadAll);
+  const [detail,setDetail]=useState(null);
+  const [success,setSuccess]=useState(false);
+
+  useEffect(()=>{ saveAll(entries); },[entries]);
+
+  function addEntry(p){ setEntries(prev=>[p,...prev]); setSuccess(true); setTimeout(()=>setSuccess(false),1800); }
+  function updateEntry(p){ setEntries(prev=>prev.map(e=>e.id===p.id?p:e)); setDetail(p); }
+  function deleteEntry(id){ setEntries(prev=>prev.filter(e=>e.id!==id)); setDetail(null); }
+
+  function doExport(){
+    if(!entries.length){alert('Aucun appareil à exporter.');return;}
+    const ws=XLSX.utils.json_to_sheet(entries.map(p=>({
+      'N° Série':p.serialNumber||'','Provenance':p.provenance||'','Poids (kg)':p.poids||'',
+      'Type':p.typeLabel||'','Marque':p.brand||'','État':p.etat||'',
+      'Destination':DESTS.find(d=>d.id===p.destination)?.label||'',
+      'Notes':p.notes||'','Date':p.dateCreated?new Date(p.dateCreated).toLocaleString('fr-FR'):'',
+    })));
+    const wb=XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb,ws,'ENVIE TRI 8');
+    const d=new Date();
+    XLSX.writeFile(wb,`ENVIE_TRI_8_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.xlsx`);
+  }
+
+  if (detail) return <DetailView product={detail} onSave={updateEntry} onDelete={id=>{deleteEntry(id);}} onBack={()=>setDetail(null)}/>;
+
+  return (
+    <div>
+      <div className="hdr">
+        <div className="hdr-left">
+          <div className="hdr-title">⚡ ENVIE TRI 8</div>
+          <div className="hdr-sub">Réemploi électroménager · Lescar</div>
+        </div>
+        <div className="hdr-right">
+          <span className="hdr-count">{entries.length} appareil{entries.length!==1?'s':''}</span>
+        </div>
+      </div>
+      <div className="nav">
+        <button className={`ntab${view==='accueil'?' on':''}`} onClick={()=>setView('accueil')}>🏠 Accueil</button>
+        <button className={`ntab${view==='saisie'?' on':''}`} onClick={()=>setView('saisie')}>➕ Saisie</button>
+        <button className={`ntab${view==='listing'?' on':''}`} onClick={()=>setView('listing')}>📋 Listing</button>
+      </div>
+      {view==='accueil' && <AccueilView entries={entries} onOpen={setDetail}/>}
+      {view==='saisie'  && <SaisieView  onSaved={p=>{addEntry(p);setView('accueil');}} showSuccess={success}/>}
+      {view==='listing' && <ListingView entries={entries} onOpen={setDetail} onExport={doExport}/>}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
